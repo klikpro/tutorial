@@ -1,0 +1,33 @@
+name: Klikpro source snapshot
+on:
+  push:
+    branches: ['backup/source-20261212']
+    paths: ['.github/workflows/klikpro-source-backup.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 298a1eca11fd2c7ece1d34f04d1bb697373d509b
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Archive exact source revision
+        shell: bash
+        run: |
+          git archive --format=zip --prefix=tutorial/ --output="$RUNNER_TEMP/tutorial-298a1ec-source.zip" HEAD
+          cd "$RUNNER_TEMP"
+          sha256sum "tutorial-298a1ec-source.zip" > "tutorial-298a1ec-source.sha256"
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD > "tutorial-298a1ec-source.commit.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-298a1ec-source-backup
+          path: |
+            ${{ runner.temp }}/tutorial-298a1ec-source.zip
+            ${{ runner.temp }}/tutorial-298a1ec-source.sha256
+            ${{ runner.temp }}/tutorial-298a1ec-source.commit.txt
+          if-no-files-found: error
+          retention-days: 7
